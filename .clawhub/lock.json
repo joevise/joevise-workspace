@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "skills": {
+    "coding-agent-backup": {
+      "version": "1.0.0",
+      "installedAt": 1773988384406
+    },
+    "ftp-client": {
+      "version": "0.1.0",
+      "installedAt": 1774002249881
+    },
+    "minimax-understand-image": {
+      "version": "1.0.3",
+      "installedAt": 1774143243585
+    },
+    "using-superpowers": {
+      "version": "0.1.0",
+      "installedAt": 1774144472878
+    }
+  }
+}

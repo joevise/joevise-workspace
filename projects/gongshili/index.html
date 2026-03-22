@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>共识力修炼</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=PingFang+SC:wght@300;400;500;600;700&display=swap');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #13131a;
+  --bg-card: #1a1a24;
+  --gold: #c9a84c;
+  --gold-light: #e8d5a3;
+  --gold-dark: #8b7355;
+  --text-primary: #ffffff;
+  --text-secondary: #8a8a9a;
+  --text-tertiary: #5a5a6a;
+  --accent-blue: #4a9eff;
+  --accent-purple: #8b5cf6;
+  --success: #22c55e;
+  --border: rgba(201, 168, 76, 0.15);
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+body {
+  font-family: 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app {
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  position: relative;
+  background: linear-gradient(180deg, var(--bg-primary) 0%, #0d0d14 100%);
+}
+
+.page {
+  display: none;
+  padding: 0 24px 100px;
+  animation: fadeIn 0.3s ease;
+}
+
+.page.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes checkIn {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-100px) rotate(720deg); opacity: 0; }
+}
+
+/* Loading */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 1000;
+  transition: opacity 0.5s;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-logo {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dark) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 20px;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--bg-card);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Header */
+.header {
+  padding: 48px 24px 32px;
+  text-align: center;
+  position: relative;
+}
+
+.header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(201,168,76,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.logo {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dark) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  letter-spacing: 4px;
+}
+
+/* Progress Ring */
+.progress-container {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.progress-ring {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.progress-ring svg {
+  transform: rotate(-90deg);
+}
+
+.progress-ring-bg {
+  fill: none;
+  stroke: var(--bg-card);
+  stroke-width: 8;
+}
+
+.progress-ring-fill {
+  fill: none;
+  stroke: url(#goldGradient);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 440;
+  stroke-dashoffset: 440;
+  transition: stroke-dashoffset 1s ease;
+}
+
+.progress-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.progress-number {
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.progress-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+/* Date Display */
+.date-display {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.date-day {
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.date-weekday {
+  font-size: 16px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.date-month {
+  font-size: 14px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+/* Check-in Buttons */
+.checkin-section {
+  padding: 32px 0;
+}
+
+.checkin-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 24px;
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.checkin-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.checkin-card:hover, .checkin-card:active {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+  box-shadow: 0 12px 40px rgba(201, 168, 76, 0.15);
+}
+
+.checkin-card:hover::before, .checkin-card:active::before {
+  opacity: 1;
+}
+
+.checkin-card.completed {
+  border-color: var(--success);
+  background: linear-gradient(135deg, rgba(34,197,94,0.1) 0%, var(--bg-card) 100%);
+}
+
+.checkin-type {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.checkin-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.checkin-info {
+  flex: 1;
+}
+
+.checkin-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.checkin-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.checkin-arrow {
+  color: var(--text-tertiary);
+  font-size: 20px;
+  transition: transform 0.3s;
+}
+
+.checkin-card:hover .checkin-arrow {
+  transform: translateX(4px);
+}
+
+.checkin-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 8px;
+}
+
+.checkin-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--success);
+  margin-top: 8px;
+}
+
+/* Bottom Navigation */
+.nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: rgba(10, 10, 15, 0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  padding: 12px 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 100;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.3s;
+  padding: 8px 20px;
+}
+
+.nav-item.active {
+  color: var(--gold);
+}
+
+.nav-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  animation: fadeIn 0.3s;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal {
+  background: var(--bg-secondary);
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+  max-width: 430px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: slideUp 0.4s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.modal-header {
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: var(--bg-secondary);
+  z-index: 1;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+/* Emoji Picker */
+.emoji-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.emoji-item {
+  background: var(--bg-card);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.emoji-item:hover, .emoji-item.selected {
+  border-color: var(--gold);
+  background: rgba(201, 168, 76, 0.1);
+}
+
+.emoji-item .emoji {
+  font-size: 32px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.emoji-item .label {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Word Tags */
+.word-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.word-tag {
+  padding: 10px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 15px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.word-tag:hover, .word-tag.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(201, 168, 76, 0.1);
+}
+
+/* Textarea */
+.deep-textarea {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  font-size: 16px;
+  color: var(--text-primary);
+  resize: none;
+  min-height: 120px;
+  font-family: inherit;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.deep-textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.deep-textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* Buttons */
+.btn {
+  width: 100%;
+  padding: 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: none;
+  font-family: inherit;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--bg-primary);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(201, 168, 76, 0.3);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  margin-top: 12px;
+}
+
+/* Profile Page */
+.profile-header {
+  text-align: center;
+  padding: 32px 0;
+}
+
+.profile-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 16px;
+}
+
+.profile-name {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.profile-days {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 12px;
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Badge Section */
+.badge-section {
+  margin-bottom: 24px;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.badge-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+}
+
+.badge-card.earned {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(201,168,76,0.1) 0%, var(--bg-card) 100%);
+}
+
+.badge-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.badge-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.badge-desc {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Calendar */
+.calendar-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.calendar-month {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.calendar-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.calendar-nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 8px 0;
+}
+
+.calendar-day {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text-tertiary);
+  border-radius: 8px;
+  position: relative;
+}
+
+.calendar-day.current-month {
+  color: var(--text-primary);
+}
+
+.calendar-day.checked {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+
+.calendar-day.today {
+  border: 2px solid var(--gold);
+}
+
+/* Settings */
+.settings-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.setting-item {
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-item:last-child {
+  border-bottom: none;
+}
+
+.setting-label {
+  font-size: 15px;
+}
+
+.setting-value {
+  font-size: 14px;
+  color: var(--text-tertiary);
+}
+
+/* Success Animation */
+.success-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(10, 10, 15, 0.95);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  z-index: 300;
+}
+
+.success-overlay.active {
+  display: flex;
+}
+
+.success-icon {
+  font-size: 80px;
+  animation: checkIn 0.6s ease;
+}
+
+.success-text {
+  font-size: 24px;
+  font-weight: 600;
+  margin-top: 24px;
+  color: var(--gold);
+}
+
+.success-sub {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 8px;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  animation: confetti 1s ease forwards;
+}
+
+/* Week Progress */
+.week-progress {
+  text-align: center;
+  padding: 16px 0;
+}
+
+.week-progress-label {
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.week-progress-bar {
+  height: 4px;
+  background: var(--bg-card);
+  border-radius: 2px;
+  margin-top: 8px;
+  max-width: 200px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+}
+
+.week-progress-fill {
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.9);
+  color: white;
+  padding: 16px 32px;
+  border-radius: 12px;
+  font-size: 15px;
+  z-index: 500;
+  animation: fadeIn 0.3s;
+  pointer-events: none;
+}
+
+/* Sync indicator */
+.sync-indicator {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  text-align: center;
+  padding: 4px 0;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Loading -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-logo">共识力修炼</div>
+    <div class="loading-spinner"></div>
+  </div>
+
+  <!-- Home Page -->
+  <div class="page active" id="page-home">
+    <div class="header">
+      <div class="logo">共识力修炼</div>
+      <div class="subtitle">30天蜕变之旅</div>
+    </div>
+
+    <div class="sync-indicator" id="syncIndicator">☁️ 已同步到云端</div>
+
+    <div class="progress-container">
+      <div class="progress-ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <defs>
+            <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#e8d5a3"/>
+              <stop offset="50%" style="stop-color:#c9a84c"/>
+              <stop offset="100%" style="stop-color:#8b7355"/>
+            </linearGradient>
+          </defs>
+          <circle class="progress-ring-bg" cx="80" cy="80" r="70"/>
+          <circle class="progress-ring-fill" id="progressRing" cx="80" cy="80" r="70"/>
+        </svg>
+        <div class="progress-text">
+          <div class="progress-number" id="totalDays">0</div>
+          <div class="progress-label">累计打卡</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="date-display">
+      <div class="date-day" id="currentDay">--</div>
+      <div class="date-weekday" id="currentWeekday">--</div>
+      <div class="date-month" id="currentMonth">----年--月</div>
+    </div>
+
+    <div class="checkin-section">
+      <div class="checkin-card" id="card-light" onclick="openModal('light')">
+        <div class="checkin-type">
+          <span class="checkin-icon">🔥</span>
+          <div class="checkin-info">
+            <div class="checkin-title">轻打卡</div>
+            <div class="checkin-desc">点一下"今日已读"</div>
+          </div>
+          <span class="checkin-arrow">›</span>
+        </div>
+        <div class="checkin-time">⏱ 3秒 · 至少保证每天看了心法</div>
+        <div class="checkin-done" id="done-light" style="display:none;">✓ 今日已完成</div>
+      </div>
+
+      <div class="checkin-card" id="card-standard" onclick="openModal('standard')">
+        <div class="checkin-type">
+          <span class="checkin-icon">🌟</span>
+          <div class="checkin-info">
+            <div class="checkin-title">标准打卡</div>
+            <div class="checkin-desc">选一个表情 + 一个词</div>
+          </div>
+          <span class="checkin-arrow">›</span>
+        </div>
+        <div class="checkin-time">⏱ 10秒 · 如：😊看见、🤔困惑</div>
+        <div class="checkin-done" id="done-standard" style="display:none;">✓ 今日已完成</div>
+      </div>
+
+      <div class="checkin-card" id="card-deep" onclick="openModal('deep')">
+        <div class="checkin-type">
+          <span class="checkin-icon">💎</span>
+          <div class="checkin-info">
+            <div class="checkin-title">深度打卡</div>
+            <div class="checkin-desc">写一句话</div>
+          </div>
+          <span class="checkin-arrow">›</span>
+        </div>
+        <div class="checkin-time">⏱ 1分钟 · 有感触时才写</div>
+        <div class="checkin-done" id="done-deep" style="display:none;">✓ 今日已完成</div>
+      </div>
+    </div>
+
+    <div class="week-progress">
+      <div class="week-progress-label">本周打卡：<span id="weekProgress">0</span>/7 天</div>
+      <div class="week-progress-bar">
+        <div class="week-progress-fill" id="weekBar" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Page -->
+  <div class="page" id="page-profile">
+    <div class="profile-header">
+      <div class="profile-avatar">🧑</div>
+      <div class="profile-name" id="profileName">修炼者</div>
+      <div class="profile-days">共识力修炼第 <span id="profileDays">0</span> 天</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="streakDays">0</div>
+        <div class="stat-label">连续打卡</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalCheckins">0</div>
+        <div class="stat-label">总打卡数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="badgeCount">0</div>
+        <div class="stat-label">获得勋章</div>
+      </div>
+    </div>
+
+    <div class="badge-section">
+      <div class="section-title">🏅 勋章墙</div>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </div>
+
+    <div class="calendar-section">
+      <div class="calendar-header">
+        <div class="calendar-month" id="calendarMonth">2024年3月</div>
+        <div class="calendar-nav">
+          <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹</button>
+          <button class="calendar-nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="setting-item">
+        <div class="setting-label">☁️ 数据同步</div>
+        <div class="setting-value">Supabase 已连接 ›</div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-label">🆔 用户ID</div>
+        <div class="setting-value" id="userIdDisplay">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="nav">
+    <div class="nav-item active" onclick="switchTab('home')" id="nav-home">
+      <span class="nav-icon">🏠</span>
+      <span>今日</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('profile')" id="nav-profile">
+      <span class="nav-icon">👤</span>
+      <span>我的</span>
+    </div>
+  </nav>
+
+  <!-- Light Checkin Modal -->
+  <div class="modal-overlay" id="modal-light">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🔥 轻打卡</div>
+        <div class="modal-close" onclick="closeModal('light')">✕</div>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary);margin-bottom:24px;">确认今日已读共识力心法？</p>
+        <button class="btn btn-primary" onclick="doCheckin('light')">确认打卡</button>
+        <button class="btn btn-secondary" onclick="closeModal('light')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standard Checkin Modal -->
+  <div class="modal-overlay" id="modal-standard">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🌟 标准打卡</div>
+        <div class="modal-close" onclick="closeModal('standard')">✕</div>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary);margin-bottom:16px;">选择一个表情</p>
+        <div class="emoji-picker" id="emojiPicker">
+          <div class="emoji-item" onclick="selectEmoji(this, '😊')">
+            <span class="emoji">😊</span>
+            <span class="label">开心</span>
+          </div>
+          <div class="emoji-item" onclick="selectEmoji(this, '🤔')">
+            <span class="emoji">🤔</span>
+            <span class="label">困惑</span>
+          </div>
+          <div class="emoji-item" onclick="selectEmoji(this, '💡')">
+            <span class="emoji">💡</span>
+            <span class="label">顿悟</span>
+          </div>
+          <div class="emoji-item" onclick="selectEmoji(this, '😌')">
+            <span class="emoji">😌</span>
+            <span class="label">平静</span>
+          </div>
+          <div class="emoji-item" onclick="selectEmoji(this, '🔥')">
+            <span class="emoji">🔥</span>
+            <span class="label">动力</span>
+          </div>
+          <div class="emoji-item" onclick="selectEmoji(this, '🙏')">
+            <span class="emoji">🙏</span>
+            <span class="label">感恩</span>
+          </div>
+        </div>
+
+        <p style="color:var(--text-secondary);margin-bottom:16px;">选择一个词</p>
+        <div class="word-tags" id="wordTags">
+          <span class="word-tag" onclick="selectWord(this, '看见')">看见</span>
+          <span class="word-tag" onclick="selectWord(this, '理解')">理解</span>
+          <span class="word-tag" onclick="selectWord(this, '接纳')">接纳</span>
+          <span class="word-tag" onclick="selectWord(this, '放下')">放下</span>
+          <span class="word-tag" onclick="selectWord(this, '行动')">行动</span>
+          <span class="word-tag" onclick="selectWord(this, '智慧')">智慧</span>
+        </div>
+
+        <button class="btn btn-primary" id="standardBtn" onclick="doCheckin('standard')" disabled>确认打卡</button>
+        <button class="btn btn-secondary" onclick="closeModal('standard')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deep Checkin Modal -->
+  <div class="modal-overlay" id="modal-deep">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">💎 深度打卡</div>
+        <div class="modal-close" onclick="closeModal('deep')">✕</div>
+      </div>
+      <div class="modal-body">
+        <p style="color:var(--text-secondary);margin-bottom:16px;">今天有什么触动你的时刻？</p>
+        <textarea class="deep-textarea" id="deepText" placeholder="写下一句话的觉察..."></textarea>
+        <button class="btn btn-primary" id="deepBtn" onclick="doCheckin('deep')" disabled>确认打卡</button>
+        <button class="btn btn-secondary" onclick="closeModal('deep')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success Overlay -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-icon">✅</div>
+    <div class="success-text" id="successText">打卡成功！</div>
+    <div class="success-sub" id="successSub">继续保持，修炼之路更进一步</div>
+  </div>
+</div>
+
+<script>
+// ========== Supabase 云端版 ==========
+
+const SUPABASE_URL = 'https://ikpmdoijqlrcsdibbkbl.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlrcG1kb2lqcWxyY3NkaWJia2JsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxNjg5OTIsImV4cCI6MjA4OTc0NDk5Mn0.n7tEIQ2wmA__yCWhm1TGoNcO6COh8XsvBBqr3OkcEUc';
+
+const STORAGE_KEY_USER = 'gongshili_user_id';
+
+// Badges definition
+const BADGES_DEF = [
+  { id: 'first', name: '初识', icon: '🌱', desc: '完成第一次打卡', earned: false },
+  { id: 'week1', name: '第一周', icon: '🌿', desc: '累计7天打卡', earned: false },
+  { id: 'light_10', name: '轻打卡达人', icon: '🔥', desc: '完成10次轻打卡', earned: false },
+  { id: 'deep', name: '深度思考', icon: '💎', desc: '完成一次深度打卡', earned: false },
+  { id: 'month', name: '月度修炼', icon: '🏆', desc: '累计30天打卡', earned: false },
+  { id: 'emoji_master', name: '表情大师', icon: '😊', desc: '使用过所有表情', earned: false },
+];
+
+// State
+let USER_ID = localStorage.getItem(STORAGE_KEY_USER);
+let selectedEmoji = null;
+let selectedWord = null;
+let currentMonth = new Date();
+let checkinMap = {}; // date -> checkin
+
+// Supabase REST API helper
+async function supabaseFetch(endpoint, options = {}) {
+  const url = `${SUPABASE_URL}/rest/v1${endpoint}`;
+  const headers = {
+    'apikey': SUPABASE_ANON_KEY,
+    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': 'return=representation',
+    ...options.headers
+  };
+
+  const response = await fetch(url, { ...options, headers });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || '请求失败');
+  return data;
+}
+
+// Init user (create if not exists) - idempotent
+async function initUser() {
+  if (!USER_ID) {
+    USER_ID = crypto.randomUUID();
+    localStorage.setItem(STORAGE_KEY_USER, USER_ID);
+  }
+
+  document.getElementById('userIdDisplay').textContent = USER_ID.substring(0, 8) + '...';
+
+  // First check if profile exists
+  try {
+    const profiles = await supabaseFetch('/profiles?id=eq.' + USER_ID);
+    if (profiles && profiles.length > 0) {
+      return; // Profile exists
+    }
+  } catch (e) {
+    console.warn('Profile check failed:', e);
+  }
+
+  // Create profile
+  try {
+    await supabaseFetch('/profiles', {
+      method: 'POST',
+      body: JSON.stringify({ id: USER_ID, nickname: '修炼者' }),
+      headers: { 'Prefer': 'return=minimal' }
+    });
+  } catch (e) {
+    console.warn('Profile create failed:', e);
+  }
+}
+// Load all checkins for user
+async function loadCheckins() {
+  try {
+    const checkins = await supabaseFetch(`/checkins?user_id=eq.${USER_ID}&order=date.desc`);
+    checkinMap = {};
+    checkins.forEach(c => { checkinMap[c.date] = c; });
+    return checkins;
+  } catch (err) {
+    console.error('Failed to load checkins:', err);
+    return [];
+  }
+}
+
+// Get week start date
+function getWeekStart(date = new Date()) {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day;
+  return new Date(d.setDate(diff)).toISOString().split('T')[0];
+}
+
+function getToday() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function formatDate(date) {
+  return new Date(date).getDate();
+}
+
+function getWeekday(date) {
+  const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  return weekdays[new Date(date).getDay()];
+}
+
+function getMonthYear(date) {
+  const d = new Date(date);
+  return `${d.getFullYear()}年${d.getMonth() + 1}月`;
+}
+
+// Tab navigation
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  document.getElementById(`page-${tab}`).classList.add('active');
+  document.getElementById(`nav-${tab}`).classList.add('active');
+
+  if (tab === 'profile') loadProfile();
+}
+
+// Modal
+function openModal(type) {
+  const today = getToday();
+  if (checkinMap[today]) {
+    showToast('今日已打卡');
+    return;
+  }
+
+  selectedEmoji = null;
+  selectedWord = null;
+
+  if (type === 'standard') {
+    document.querySelectorAll('.emoji-item').forEach(e => e.classList.remove('selected'));
+    document.querySelectorAll('.word-tag').forEach(w => w.classList.remove('selected'));
+    document.getElementById('standardBtn').disabled = true;
+  } else if (type === 'deep') {
+    document.getElementById('deepText').value = '';
+    document.getElementById('deepBtn').disabled = true;
+  }
+
+  document.getElementById(`modal-${type}`).classList.add('active');
+}
+
+function closeModal(type) {
+  document.getElementById(`modal-${type}`).classList.remove('active');
+}
+
+// Selectors
+function selectEmoji(el, emoji) {
+  document.querySelectorAll('.emoji-item').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedEmoji = emoji;
+  checkStandardReady();
+}
+
+function selectWord(el, word) {
+  document.querySelectorAll('.word-tag').forEach(w => w.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedWord = word;
+  checkStandardReady();
+}
+
+function checkStandardReady() {
+  const ready = selectedEmoji && selectedWord;
+  document.getElementById('standardBtn').disabled = !ready;
+}
+
+// Do checkin
+async function doCheckin(type) {
+  const today = getToday();
+
+  // Double-check: if already checked in today, show message and skip
+  if (checkinMap[today]) {
+    showToast('今日已打卡');
+    closeModal(type);
+    return;
+  }
+
+  // Also re-check from cloud before posting (in case another device already checked in)
+  try {
+    const existing = await supabaseFetch('/checkins?user_id=eq.' + USER_ID + '&date=eq.' + today + '&limit=1');
+    if (existing && existing.length > 0) {
+      checkinMap[today] = existing[0];
+      showToast('今日已打卡');
+      closeModal(type);
+      updateHomePage();
+      return;
+    }
+  } catch (e) {
+    // Ignore - proceed with checkin
+  }
+
+  const checkinData = {
+    user_id: USER_ID,
+    date: today,
+    type
+  };
+
+  if (type === 'standard') {
+    checkinData.emoji = selectedEmoji;
+    checkinData.word = selectedWord;
+  } else if (type === 'deep') {
+    checkinData.text_content = document.getElementById('deepText').value;
+  }
+
+  try {
+    await supabaseFetch('/checkins', {
+      method: 'POST',
+      body: JSON.stringify(checkinData),
+      headers: { 'Prefer': 'return=minimal' }
+    });
+
+    // Update local map
+    checkinMap[today] = checkinData;
+
+    // Check badges
+    await checkAndAwardBadges();
+
+    closeModal(type);
+
+    const messages = {
+      light: { text: '轻打卡完成！', sub: '每天看一眼，也是修炼' },
+      standard: { text: '标准打卡完成！', sub: `${selectedEmoji}${selectedWord}，记录美好瞬间` },
+      deep: { text: '深度打卡完成！', sub: '有感触的深度思考' }
+    };
+
+    document.getElementById('successText').textContent = messages[type].text;
+    document.getElementById('successSub').textContent = messages[type].sub;
+
+    const overlay = document.getElementById('successOverlay');
+    overlay.classList.add('active');
+    createConfetti();
+
+    updateHomePage();
+
+    setTimeout(() => {
+      overlay.classList.remove('active');
+    }, 2000);
+
+  } catch (err) {
+    // If duplicate key error, checkin already exists - treat as success
+    if (err.message && err.message.includes('duplicate')) {
+      // Already checked in - refresh data
+      await loadCheckins();
+      updateHomePage();
+      closeModal(type);
+      return;
+    }
+    showToast(err.message || '打卡失败');
+  }
+}
+
+// Check and award badges
+async function checkAndAwardBadges() {
+  const checkins = Object.values(checkinMap);
+  const total = checkins.length;
+  const lightCount = checkins.filter(c => c.type === 'light').length;
+  const usedEmojis = new Set(checkins.filter(c => c.emoji).map(c => c.emoji));
+
+  const badgesToAward = [];
+
+  if (total >= 1) badgesToAward.push('first');
+  if (total >= 7) badgesToAward.push('week1');
+  if (lightCount >= 10) badgesToAward.push('light_10');
+  if (checkins.some(c => c.type === 'deep')) badgesToAward.push('deep');
+  if (total >= 30) badgesToAward.push('month');
+  if (usedEmojis.size >= 6) badgesToAward.push('emoji_master');
+
+  for (const badgeId of badgesToAward) {
+    try {
+      await supabaseFetch('/badges', {
+        method: 'POST',
+        body: JSON.stringify({
+          user_id: USER_ID,
+          badge_id: badgeId,
+          earned: true,
+          earned_at: new Date().toISOString()
+        }),
+        headers: { 'Prefer': 'return=minimal' }
+      });
+    } catch {
+      // Badge might already exist, ignore
+    }
+  }
+}
+
+function createConfetti() {
+  const overlay = document.getElementById('successOverlay');
+  const colors = ['#c9a84c', '#e8d5a3', '#4a9eff', '#8b5cf6', '#22c55e'];
+
+  for (let i = 0; i < 30; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = '50%';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDelay = Math.random() * 0.5 + 's';
+    overlay.appendChild(piece);
+
+    setTimeout(() => piece.remove(), 1500);
+  }
+}
+
+// Load profile
+async function loadProfile() {
+  try {
+    // Get stats
+    const checkins = Object.values(checkinMap);
+    const total = checkins.length;
+
+    document.getElementById('profileDays').textContent = total;
+
+    // Calculate streak
+    let streak = 0;
+    const today = new Date();
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      if (checkinMap[dateStr]) {
+        streak++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+
+    document.getElementById('streakDays').textContent = streak;
+    document.getElementById('totalCheckins').textContent = total;
+
+    // Get badges
+    let earnedBadges = [];
+    try {
+      const badges = await supabaseFetch(`/badges?user_id=eq.${USER_ID}&earned=eq.true`);
+      earnedBadges = badges.map(b => b.badge_id);
+    } catch {
+      // No badges yet
+    }
+
+    const earnedCount = earnedBadges.length;
+    document.getElementById('badgeCount').textContent = earnedCount;
+
+    // Render badges
+    const badgeGrid = document.getElementById('badgeGrid');
+    badgeGrid.innerHTML = BADGES_DEF.map(badge => `
+      <div class="badge-card ${earnedBadges.includes(badge.id) ? 'earned' : ''}">
+        <div class="badge-icon">${badge.icon}</div>
+        <div class="badge-name">${badge.name}</div>
+        <div class="badge-desc">${earnedBadges.includes(badge.id) ? badge.desc : '未解锁'}</div>
+      </div>
+    `).join('');
+
+    renderCalendar();
+
+  } catch (err) {
+    console.error('Failed to load profile:', err);
+  }
+}
+
+// Calendar
+function renderCalendar() {
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+  document.getElementById('calendarMonth').textContent = `${year}年${month + 1}月`;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const today = getToday();
+
+  let html = ['日', '一', '二', '三', '四', '五', '六'].map(d =>
+    `<div class="calendar-weekday">${d}</div>`
+  ).join('');
+
+  for (let i = 0; i < firstDay; i++) {
+    html += '<div class="calendar-day"></div>';
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isChecked = checkinMap[dateStr];
+    const isToday = dateStr === today;
+
+    let classes = 'calendar-day current-month';
+    if (isChecked) classes += ' checked';
+    if (isToday) classes += ' today';
+
+    html += `<div class="${classes}">${d}</div>`;
+  }
+
+  document.getElementById('calendarGrid').innerHTML = html;
+}
+
+function changeMonth(delta) {
+  currentMonth.setMonth(currentMonth.getMonth() + delta);
+  renderCalendar();
+}
+
+// Update home page
+function updateHomePage() {
+  const today = getToday();
+  const checkins = Object.values(checkinMap);
+  const total = checkins.length;
+
+  // Update date display
+  document.getElementById('currentDay').textContent = formatDate(today);
+  document.getElementById('currentWeekday').textContent = getWeekday(today);
+  document.getElementById('currentMonth').textContent = getMonthYear(today);
+
+  // Update progress
+  document.getElementById('totalDays').textContent = total;
+
+  // Update progress ring (max 30 days)
+  const progress = Math.min(total / 30, 1);
+  const circumference = 2 * Math.PI * 70;
+  const offset = circumference * (1 - progress);
+  document.getElementById('progressRing').style.strokeDashoffset = offset;
+
+  // Update card states
+  ['light', 'standard', 'deep'].forEach(type => {
+    const card = document.getElementById(`card-${type}`);
+    const done = document.getElementById(`done-${type}`);
+    const todayCheckin = checkinMap[today];
+
+    if (todayCheckin && todayCheckin.type === type) {
+      card.classList.add('completed');
+      if (done) done.style.display = 'flex';
+    } else {
+      card.classList.remove('completed');
+      if (done) done.style.display = 'none';
+    }
+  });
+
+  // Week progress
+  const weekStart = getWeekStart();
+  const weekCheckins = checkins.filter(c => c.date >= weekStart).length;
+
+  document.getElementById('weekProgress').textContent = weekCheckins;
+  document.getElementById('weekBar').style.width = `${(weekCheckins / 7) * 100}%`;
+}
+
+// Toast
+function showToast(message) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+
+  setTimeout(() => toast.remove(), 2000);
+}
+
+// Deep textarea
+document.getElementById('deepText')?.addEventListener('input', function() {
+  document.getElementById('deepBtn').disabled = this.value.trim().length === 0;
+});
+
+// Prevent scroll on modal
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('touchmove', e => e.stopPropagation());
+});
+
+// Init
+async function init() {
+  let cloudConnected = false;
+  
+  try {
+    // Must wait for user init before checkins can work
+    await initUser();
+    cloudConnected = true;
+  } catch (err) {
+    console.warn('User init failed:', err);
+    // Still try to load checkins
+  }
+
+  try {
+    await loadCheckins();
+    cloudConnected = true;
+  } catch (err) {
+    console.warn('Checkins load failed:', err);
+  }
+
+  updateHomePage();
+  
+  if (cloudConnected) {
+    document.getElementById('syncIndicator').textContent = '☁️ 已同步到云端';
+  } else {
+    document.getElementById('syncIndicator').textContent = '⚠️ 本地模式';
+  }
+
+  setTimeout(() => {
+    document.getElementById('loadingOverlay').classList.add('hidden');
+  }, 500);
+}
+
+init();
+</script>
+</body>
+</html>
